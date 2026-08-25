@@ -2411,7 +2411,27 @@ def entry(mode, argv=None):
     print(f"[teleop] revision {REVISION}")
     selfcheck()
 
-    rclpy.init(args=argv)
+    try:
+        rclpy.init(args=argv)
+    except Exception as exc:
+        # Almost always a typo in --ros-args: a trailing -p with nothing after
+        # it, or `-p name` with no :=value. rcl reports it by raising out of
+        # init, which reaches the console-script wrapper as a traceback -- and
+        # a wall of C-level detail is the least useful thing to show someone
+        # who is standing next to a drone about to arm.
+        print(f"\n[teleop] could not parse the ROS arguments: {exc}")
+        print("")
+        print("  Check the --ros-args you passed. Each -p needs a NAME:=VALUE,")
+        print("  and a trailing -p with nothing after it is the usual culprit:")
+        print("      ros2 run crazyflie_vicon teleop --ros-args -p hover_z:=0.5")
+        print("      ros2 run crazyflie_vicon teleop --ros-args "
+              "-p \"volume:=[1.5, 1.5, 0.8]\"")
+        print("")
+        print("  Every parameter, with a description of what it does:")
+        print("      cat $(ros2 pkg prefix --share crazyflie_vicon)"
+              "/config/crazyflie_vicon.yaml")
+        return 2
+
     vic = None
     try:
         vic = ViconThread(node_name=node_name, param_spec=TELEOP_PARAMS)
