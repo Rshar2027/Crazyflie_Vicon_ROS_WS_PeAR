@@ -40,6 +40,18 @@ ros2 run crazyflie_vicon teleop
 
 ---
 
+## Hardware and prerequisites
+
+| | |
+|---|---|
+| Vehicle | Crazyflie 2.x (no Flow Deck — Vicon *is* the state estimate) |
+| Radio | Crazyradio PA, default URI `radio://0/80/2M/E7E7E7E701` |
+| Mocap | Vicon system with Tracker running on the Vicon PC |
+| Workstation | Ubuntu 22.04 + ROS 2 Humble, wired to the Vicon subnet |
+| Python | `cflib` (Crazyflie), `rclpy`; `pygame` optional for keyboard input |
+
+---
+
 ## 1. Workstation setup — connecting to Vicon
 
 The Vicon PC serves the DataStream SDK; the workstation is a client on the same
@@ -83,14 +95,56 @@ Put those two in `~/.bashrc` if you like, but re-run them by hand in any
 terminal that predates a `colcon build` — a stale overlay is a confusing way to
 lose an afternoon.
 
+### Fresh clone: the parts that are not in git
+
+**A fresh clone will not build until you supply these.** They are deliberately
+untracked — see the comments in [`.gitignore`](.gitignore).
+
+*Vicon DataStream SDK* (~88 MB of binaries redistributed by Vicon, so not
+committed). `vicon_receiver` links it as an imported target and CMake
+hard-fails without it:
+
+```
+CMake Error: Vicon SDK .so not found at: .../third_party/x86_64/vicon_sdk/lib/libViconDataStreamSDK_CPP.so
+```
+
+Drop the SDK and a Boost 1.75 build into the arch directory CMake expects
+(`x86_64` or `aarch64`, detected from `CMAKE_SYSTEM_PROCESSOR`):
+
+```
+src/vicon_receiver/third_party/<arch>/vicon_sdk/include/
+src/vicon_receiver/third_party/<arch>/vicon_sdk/lib/libViconDataStreamSDK_CPP.so
+src/vicon_receiver/third_party/<arch>/boost/{include,lib}
+```
+
+*vrpn* (optional — only for the alternative VRPN mocap bridge, not needed to
+fly via `vicon_receiver`). Each carries its own git history, so clone them
+rather than vendoring:
+
+```bash
+cd ~/vicon_ros_ws/src
+git clone https://github.com/ros2-gbp/vrpn-release.git       vrpn
+git clone https://github.com/ros2-gbp/vrpn_mocap-release.git vrpn_mocap
+```
+
 ### Build the workspace
 
 ```bash
 source /opt/ros/humble/setup.bash
 cd ~/vicon_ros_ws
+
+# the flight package only — fast, and what you want day to day
 colcon build --packages-select crazyflie_vicon
+
+# the whole workspace, including the C++ Vicon client (needs the SDK above)
+colcon build --symlink-install
+
 source install/setup.bash
 ```
+
+`build/`, `install/` and `log/` are generated and untracked. If a command
+"disappears" after a rebuild, you are in a terminal that sourced the old
+overlay — re-run the two `source` lines.
 
 ### Verify the stream
 
@@ -367,6 +421,67 @@ ATTITUDE mode — raw, no position hold, you are the only controller:
 
 ---
 
+## What's in here
+
+```
+src/crazyflie_vicon/   the flight code and every diagnostic, as ROS 2 nodes
+src/vicon_receiver/    C++ Vicon DataStream client -> /vicon/<subject>/<segment>
+legacy/                the pre-ROS standalone scripts, kept verbatim
+commands               the original scratch list of commands; this README replaces it
+test_pattern.py        square/circle geometry + follower tests (no ROS, no hardware)
+FINDINGS_2026-08-12.md rigid-body / frame investigation write-up
+```
+
+Inside `src/crazyflie_vicon/`, the analysis modules carry no ROS import on
+purpose — they are the parts worth testing, and they are tested without a ROS
+graph:
+
+```
+teleop_core.py         flight code: mocap source, watchdogs, gates, control loop
+params.py              parameter schemas and the sentinel rules
+frame_check.py         rigid-body frame maths
+tilt_analysis.py       tilt template-vs-world discriminator
+hover_diagnostics.py   hover-drift analysis
+radio_tools.py         Crazyradio USB diagnosis
+nodes/                 one thin module per executable
+```
+
+Run the pattern tests directly — no ROS, no radio, no hardware. They import the
+legacy script by bare module name, so it has to be on the path (`python3
+test_pattern.py` alone fails with `ModuleNotFoundError`; the file still
+hardcodes the old workspace root, where the script no longer lives):
+
+```bash
+PYTHONPATH=legacy python3 test_pattern.py     # 63 checks
+```
+
+### Flight logs and captures
+
+The run directories are **rosbag2** recordings (`metadata.yaml` + a
+`*_0.db3` SQLite file), so `ros2 bag info` and `ros2 bag play` work on them:
+
+| Path | What |
+|---|---|
+| `april26_flapper_run{23,24,30,31,32,35,36}/` | flapper runs, 26 April |
+| `crazyflie_run1/` | Crazyflie run |
+| `test/` | a scratch bag |
+| `hover_log.csv` | hover capture — the input to `hover_analyze` |
+| `tilt_capture_*.csv`, `vicon_probe_2026-08-12.csv` | tilt / probe captures |
+| `mav.parm`, `mav_1_240.parm` | ArduPilot parameter dumps (the flapper) |
+
+`*.tlog` telemetry is gitignored: `mav.tlog` is 124 MB, past GitHub's hard
+100 MB per-file limit. Use Git LFS if it ever needs versioning.
+
+### Reference documents
+
+| Document | Read it when |
+|---|---|
+| [`src/crazyflie_vicon/README.md`](src/crazyflie_vicon/README.md) | before arming motors — the full parameter reference and first-flight protocol |
+| [`legacy/README.md`](legacy/README.md) | you need the old script that corresponds to a new node |
+| [`FINDINGS_2026-08-12.md`](FINDINGS_2026-08-12.md) | the rigid body looks tilted or flipped |
+
+---
+
 ## Troubleshooting
 
 | Symptom | Look at |
@@ -374,6 +489,7 @@ ATTITUDE mode — raw, no position hold, you are the only controller:
 | no `/vicon/...` topics | `ping 192.168.10.1`; is Vicon Tracker running and the rigid body enabled? |
 | topic exists, `ros2 topic hz` is silent | rigid body disabled or occluded in Tracker |
 | `ros2 run` says package not found | you did not `source install/setup.bash`, or the build failed |
+| `colcon build`: "Vicon SDK .so not found" | the DataStream SDK is untracked — see *Fresh clone* above |
 | teleop ignores every key | you used `ros2 launch` instead of `ros2 run`, or the terminal is not focused |
 | radio will not open | `ros2 run crazyflie_vicon radio_doctor` — something else holds the Crazyradio |
 | flies diagonally on a lateral command | rigid-body X is not the drone's forward. Stop. Run `preflight_check` and `frame_test`. This is the top cause of mocap Crazyflie crashes. |
