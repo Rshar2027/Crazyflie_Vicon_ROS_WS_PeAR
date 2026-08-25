@@ -289,8 +289,8 @@ def diagnose_ros_import_failure() -> str:
         else:
             lines += [
                 "Run the node under the system interpreter explicitly:",
-                f"  /usr/bin/python3 $(ros2 pkg prefix crazyflie_vicon)"
-                f"/lib/crazyflie_vicon/teleop",
+                "  /usr/bin/python3 $(ros2 pkg prefix crazyflie_vicon)"
+                "/lib/crazyflie_vicon/teleop",
                 "",
                 "If `ros2` itself is broken by the same mismatch, fix the",
                 "interpreter first -- everything else is downstream of it.",
@@ -1962,7 +1962,16 @@ def run_motor_test(args, vic):
     print("    that heading for the whole test. Do not rotate it.")
     print("  * You will move it around by hand while the motors run.")
     print("!" * 72)
-    if input('Type exactly "PROPS OFF" to continue: ').strip() != "PROPS OFF":
+    try:
+        confirmation = input('Type exactly "PROPS OFF" to continue: ').strip()
+    except (EOFError, KeyboardInterrupt):
+        # No terminal attached (piped stdin, a launch file, a cron job), or the
+        # operator bailed. This test spins motors: the only safe reading of "I
+        # could not ask" is "do not run".
+        print("\naborted -- this test must be confirmed from a terminal.")
+        print("Run it with `ros2 run`, not from a launch file or a pipe.")
+        return 1
+    if confirmation != "PROPS OFF":
         print("aborted")
         return 1
 
@@ -2415,6 +2424,9 @@ def entry(mode, argv=None):
         return handler(args, vic)
     except KeyboardInterrupt:
         print("\n[teleop] interrupted")
+        return 130
+    except EOFError:
+        print("\n[teleop] stdin closed -- aborting.")
         return 130
     finally:
         if vic is not None:
