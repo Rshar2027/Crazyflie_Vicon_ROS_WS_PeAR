@@ -7,7 +7,7 @@ Keyboard teleoperation of a Crazyflie 2.x whose state estimate is fed by a
 Vicon motion-capture system instead of a Flow Deck.
 
     Radio URI : radio://0/80/2M/E7E7E7E701
-    Mocap     : ROS 2 geometry_msgs/PoseStamped on /vicon/crazyflie1/crazyflie1
+    Mocap     : ROS 2 geometry_msgs/PoseStamped on /vicon/crazyflie_001_n1/crazyflie_001_n1
 
 ------------------------------------------------------------------------------
 READ THIS BEFORE YOU ARM MOTORS
@@ -119,7 +119,7 @@ USAGE
     ros2 run crazyflie_vicon teleop
     ros2 run crazyflie_vicon teleop --ros-args \
         -p uri:=radio://0/80/2M/E7E7E7E701 \
-        -p topic:=/vicon/crazyflie1/crazyflie1 -p hover_z:=0.6 \
+        -p topic:=/vicon/crazyflie_001_n1/crazyflie_001_n1 -p hover_z:=0.6 \
         -p "bounds:=[-1.2, 1.2, -1.2, 1.2, 0.05, 1.5]"
 
   Or, with the settings in a file you can commit and diff:
@@ -156,8 +156,9 @@ from crazyflie_vicon.params import declare_args
 # cycle chasing a bug that was fixed in a file sitting on another machine.
 REVISION = "r13 2026-08-25  (selfcheck sees instance attrs; r12 + flip-latch, orientation watchdog, upright gate)"
 
-DEFAULT_URI = "radio://0/80/2M/E7E7E7E701"
-DEFAULT_TOPIC = "/vicon/crazyflie1/crazyflie1"
+# The radio URI and mocap topic defaults live in params.py, which is the
+# parameter schema every node declares from. Keeping a second copy here is how
+# the two quietly disagree, so there isn't one -- import them if you need them.
 
 # The control path is metric end to end, because the firmware, the EKF, and
 # Vicon all are. Feet appear only at the CLI and in the status readout, converted

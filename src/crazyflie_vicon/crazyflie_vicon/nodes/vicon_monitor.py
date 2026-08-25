@@ -10,7 +10,7 @@ Prints a one-line summary each second so the console stays readable.
 
     ros2 run crazyflie_vicon vicon_monitor
     ros2 run crazyflie_vicon vicon_monitor --ros-args \\
-        -p topic:=/vicon/crazyflie1/crazyflie1 -p expected_hz:=100.0
+        -p topic:=/vicon/crazyflie_001_n1/crazyflie_001_n1 -p expected_hz:=100.0
 
 Latency is only meaningful if the Vicon PC and this machine have synchronised
 clocks (NTP/PTP). A constant ~50 ms figure that never varies is clock skew, not

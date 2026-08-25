@@ -16,7 +16,7 @@
 
 /**:
   ros__parameters:
-    topic: /vicon/crazyflie1/crazyflie1
+    topic: /vicon/crazyflie_001_n1/crazyflie_001_n1
     expected_hz: 100.0
 
 crazyflie_teleop:

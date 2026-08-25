@@ -40,7 +40,7 @@ from rcl_interfaces.msg import ParameterDescriptor
 
 
 DEFAULT_URI = 'radio://0/80/2M/E7E7E7E701'
-DEFAULT_TOPIC = '/vicon/crazyflie1/crazyflie1'
+DEFAULT_TOPIC = '/vicon/crazyflie_001_n1/crazyflie_001_n1'
 
 # A parameter is (name, default, description). The default's Python type is
 # what ROS infers the parameter type from, so 1 vs 1.0 matters.

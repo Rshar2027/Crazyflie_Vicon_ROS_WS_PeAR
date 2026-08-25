@@ -19,7 +19,7 @@ from launch_ros.parameter_descriptions import ParameterValue
 def generate_launch_description():
     args = [
         DeclareLaunchArgument(
-            'topic', default_value='/vicon/crazyflie1/crazyflie1',
+            'topic', default_value='/vicon/crazyflie_001_n1/crazyflie_001_n1',
             description='Vicon pose topic to probe.'),
         DeclareLaunchArgument(
             'duration', default_value='30.0',
