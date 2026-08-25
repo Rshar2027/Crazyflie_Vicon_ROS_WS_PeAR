@@ -1,0 +1,27 @@
+source /opt/ros/humble/setup.bash
+
+source ~/vicon_ros_ws/install/setup.bash
+
+ros2 launch vicon_receiver client.launch.py
+
+
+python3 crazyflie_vicon_teleop.py --check
+
+
+python3 crazyflie_vicon_teleop.py --topic /vicon/crazyflie_001_n1/crazyflie_001_n1 --no-fly
+
+
+# --- shapes (r14) ----------------------------------------------------------
+# Keyboard: B = 3 ft square, C = 1.5 ft radius circle. Both are centred on
+# wherever the drone is when you press the key, so fly to the MIDDLE of the
+# volume first or the geofence check refuses them. Press the key again to abort.
+
+python3 crazyflie_vicon_teleop.py --topic /vicon/crazyflie_001_n1/crazyflie_001_n1
+
+# autonomous: take off, fly the shape, land, quit
+python3 crazyflie_vicon_teleop.py --topic /vicon/crazyflie_001_n1/crazyflie_001_n1 --pattern square
+python3 crazyflie_vicon_teleop.py --topic /vicon/crazyflie_001_n1/crazyflie_001_n1 --pattern circle
+
+# slower / bigger / more laps
+python3 crazyflie_vicon_teleop.py --pattern square --pattern-speed 0.15 --laps 2
+python3 crazyflie_vicon_teleop.py --square-ft 4 --circle-ft 2

@@ -1,0 +1,39 @@
+# Quick start — everything runs through ROS now.
+# The old script invocations are preserved in legacy/ (see legacy/README.md).
+
+source /opt/ros/humble/setup.bash
+source ~/vicon_ros_ws/install/setup.bash
+
+# --- bring up the Vicon stream (own terminal, leave running) -----------------
+ros2 launch crazyflie_vicon vicon_stack.launch.py
+
+#     ...or just the receiver, as before:
+# ros2 launch vicon_receiver client.launch.py
+
+# --- bench checks: no radio, no motors ---------------------------------------
+ros2 run crazyflie_vicon vicon_probe                # rigid body sane?
+ros2 run crazyflie_vicon preflight_check            # axes mean what we think?
+ros2 run crazyflie_vicon frame_test                 # constant yaw offset?
+ros2 run crazyflie_vicon tilt_origin_check          # template tilt or world tilt?
+
+# --- with the radio ----------------------------------------------------------
+ros2 run crazyflie_vicon imu_tilt                   # gravity cross-check, no motors
+ros2 run crazyflie_vicon teleop --ros-args -p no_fly:=true    # feed EKF, no motors
+ros2 run crazyflie_vicon motor_test                 # PROPS OFF, motors spin
+ros2 run crazyflie_vicon teleop                     # fly
+
+# --- when something is wrong -------------------------------------------------
+ros2 run crazyflie_vicon radio_doctor               # who is holding the dongle?
+ros2 run crazyflie_vicon hover_analyze --ros-args -p csv:=hover_log.csv
+ros2 run crazyflie_vicon version
+
+# --- settings ----------------------------------------------------------------
+# Every old flag is a ROS parameter now:
+#   --check       -> ros2 run crazyflie_vicon preflight_check
+#   --no-fly      -> -p no_fly:=true
+#   --pos-only    -> -p pos_only:=true
+#   --hover-z 0.5 -> -p hover_z:=0.5
+#   --yaw-sign -1 -> -p yaw_sign:=-1
+#   --diagnose 30 -> -p diagnose:=30.0
+#   --bounds a b c d e f -> -p "bounds:=[a, b, c, d, e, f]"
+ros2 param describe /crazyflie_teleop max_yaw_rate

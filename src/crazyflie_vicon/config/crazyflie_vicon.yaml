@@ -1,0 +1,77 @@
+# Flight configuration for the crazyflie_vicon nodes.
+#
+# A configuration you can diff and commit, instead of a shell line somebody has
+# to remember. Load it with either of:
+#
+#   ros2 launch crazyflie_vicon teleop.launch.py
+#   ros2 run crazyflie_vicon teleop --ros-args \
+#       --params-file src/crazyflie_vicon/config/crazyflie_vicon.yaml
+#
+# Node names are the keys, so one file can hold every tool's settings. The
+# names come from teleop_core.MODES and each node's own constructor -- run
+# `ros2 node list` while a tool is up if you need to check one.
+#
+# NOTE the sentinels (see params.py): hold_z 0.0 means "use hold_ft", and an
+# all-zero `bounds` means "auto-centre the box on the drone using `volume`".
+
+/**:
+  ros__parameters:
+    topic: /vicon/crazyflie1/crazyflie1
+    expected_hz: 100.0
+
+crazyflie_teleop:
+  ros__parameters:
+    uri: radio://0/80/2M/E7E7E7E701
+    hover_z: 0.60
+    hold_ft: 2.0
+    hold_z: 0.0
+    bounds: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+    volume: [2.0, 2.0, 1.20]
+    keyboard: auto
+    yaw_sign: 1
+    yaw_offset: 0.0
+    extpose_hz: 50.0
+    max_yaw_rate: 720.0
+    pos_only: false
+    no_fly: false
+    diagnose: 0.0
+
+crazyflie_preflight_check:
+  ros__parameters:
+    uri: radio://0/80/2M/E7E7E7E701
+
+crazyflie_frame_test:
+  ros__parameters:
+    uri: radio://0/80/2M/E7E7E7E701
+
+crazyflie_motor_test:
+  ros__parameters:
+    uri: radio://0/80/2M/E7E7E7E701
+    pos_only: false
+
+vicon_probe:
+  ros__parameters:
+    duration: 30.0
+    output: vicon_probe.csv
+
+vicon_pose_monitor:
+  ros__parameters:
+    log_pose_every: 10
+
+tilt_origin_check:
+  ros__parameters:
+    duration: 60.0
+    output: ''
+
+imu_tilt:
+  ros__parameters:
+    uri: radio://0/80/2M/E7E7E7E701
+    samples: 300
+    vicon_secs: 3.0
+
+pose_sender:
+  ros__parameters:
+    topic: /vicon/flapper1/flapper1
+    target_ip: 172.20.10.2
+    target_port: 51001
+    log_every: 100

@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>crazyflie_vicon</name>
+  <version>0.1.0</version>
+  <description>
+    Vicon-guided Crazyflie teleoperation and the bench diagnostics that make it
+    safe to arm: mocap stream health, rigid-body frame validation, tilt-cause
+    discrimination, closed-loop sign test, and hover-drift analysis. Every tool
+    is a ROS 2 node driven by node parameters.
+  </description>
+  <maintainer email="rshar272k@gmail.com">manoj</maintainer>
+  <license>Apache-2.0</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>rcl_interfaces</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+
+  <!-- cflib and pygame are pip packages with no rosdep key on Humble; the
+       nodes that need them say so clearly when they are missing, and the
+       mocap-only tools work without them. -->
+
+  <test_depend>python3-pytest</test_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
